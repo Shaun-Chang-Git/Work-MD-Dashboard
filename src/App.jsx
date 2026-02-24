@@ -66,6 +66,7 @@ function EditableText({ value, onChange, className = '', placeholder = 'Type her
   }
 
   const handleKeyDown = (e) => {
+    if (e.nativeEvent.isComposing) return // IME 조합 중(한글 등) Enter 무시
     if (e.key === 'Enter' && !multiline) { e.preventDefault(); commit() }
     if (e.key === 'Escape') { setDraft(value); setEditing(false) }
   }
@@ -89,7 +90,7 @@ function EditableText({ value, onChange, className = '', placeholder = 'Type her
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
-        onKeyDown={(e) => { if (e.key === 'Escape') { setDraft(value); setEditing(false) } }}
+        onKeyDown={(e) => { if (!e.nativeEvent.isComposing && e.key === 'Escape') { setDraft(value); setEditing(false) } }}
         className={`bg-zinc-800/80 border border-zinc-700 rounded px-2 py-1 w-full text-sm resize-none outline-none focus:border-zinc-500 transition-colors font-mono ${className}`}
         rows={2}
         placeholder={placeholder}
