@@ -290,18 +290,34 @@ function Section({ sectionKey, section, onUpdate }) {
 
 export default function App() {
   const [data, setData] = useState(() => loadData() || DEFAULT_DATA)
+  const [lastSaved, setLastSaved] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      return raw ? JSON.parse(raw).lastSaved : null
+    } catch { return null }
+  })
   const [saved, setSaved] = useState(false)
+  const isInitialMount = useRef(true)
 
-  // Auto-save with debounce
+  // Auto-save with debounce — skips initial mount, never writes back to data state
   useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false
+      return
+    }
+
     const timeout = setTimeout(() => {
-      const updated = saveData(data)
-      setData((prev) => ({ ...prev, lastSaved: updated.lastSaved }))
+      const timestamp = new Date().toISOString()
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...data, lastSaved: timestamp })
+      )
+      setLastSaved(timestamp)
       setSaved(true)
       setTimeout(() => setSaved(false), 1500)
-    }, 500)
+    }, 300)
     return () => clearTimeout(timeout)
-  }, [data.sections, data.title])
+  }, [data])
 
   const updateSection = useCallback((key, section) => {
     setData((prev) => ({
@@ -314,6 +330,7 @@ export default function App() {
     if (window.confirm('Reset all data to defaults? This cannot be undone.')) {
       localStorage.removeItem(STORAGE_KEY)
       setData(DEFAULT_DATA)
+      setLastSaved(null)
     }
   }
 
@@ -380,8 +397,8 @@ export default function App() {
       <footer className="max-w-3xl mx-auto px-6 pb-12 pt-4 border-t border-zinc-800/40">
         <div className="flex items-center justify-between text-xs text-zinc-700 font-mono">
           <span>WORK.md Dashboard</span>
-          {data.lastSaved && (
-            <span>Last saved: {new Date(data.lastSaved).toLocaleString()}</span>
+          {lastSaved && (
+            <span>Last saved: {new Date(lastSaved).toLocaleString()}</span>
           )}
         </div>
       </footer>
